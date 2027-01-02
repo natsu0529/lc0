@@ -51,6 +51,7 @@ struct IterationStats {
   std::vector<uint32_t> edge_n;
   std::vector<float> edge_wl;
   std::vector<float> edge_d;
+  bool root_moves_filtered = false;
 
   // TODO: remove this in favor of time_usage_hint_=kImmediateMove when
   // smooth time manager is the default.

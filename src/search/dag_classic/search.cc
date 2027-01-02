@@ -1003,6 +1003,7 @@ void Search::PopulateCommonIterationStats(classic::IterationStats* stats) {
   stats->edge_n.clear();
   stats->edge_wl.clear();
   stats->edge_d.clear();
+  stats->root_moves_filtered = false;
   stats->win_found = false;
   stats->may_resign = true;
   stats->num_losing_edges = 0;
@@ -1021,6 +1022,12 @@ void Search::PopulateCommonIterationStats(classic::IterationStats* stats) {
                                  ? MEvaluator(params_, root_node_)
                                  : MEvaluator();
     for (const auto& edge : root_node_->Edges()) {
+      if (!root_move_filter_.empty() &&
+          std::find(root_move_filter_.begin(), root_move_filter_.end(),
+                    edge.GetMove()) == root_move_filter_.end()) {
+        stats->root_moves_filtered = true;
+        continue;
+      }
       const auto n = edge.GetN();
       const auto q = edge.GetQ(fpu, draw_score);
       const auto m = m_evaluator.GetMUtility(edge, q);
@@ -1031,20 +1038,17 @@ void Search::PopulateCommonIterationStats(classic::IterationStats* stats) {
               : 0);
       stats->edge_wl.push_back(edge.GetWL(fpu));
       stats->edge_d.push_back(edge.GetD(0.0f));
+      if (n > 0 && edge.IsTerminal() && edge.GetWL(0.0f) > 0.0f) {
+        stats->win_found = true;
+      }
       if (n > 0 && edge.IsTerminal() && edge.GetWL(0.0f) < 0.0f) {
         stats->num_losing_edges += 1;
       }
-      // A reused tree can contain a winning move excluded by searchmoves.
-      if (n > 0 && edge.IsTerminal() && edge.GetWL(0.0f) > 0.0f &&
-          (searchmoves_.empty() ||
-           std::find(searchmoves_.begin(), searchmoves_.end(),
-                     edge.GetMove()) != searchmoves_.end())) {
-        stats->win_found = true;
-        if (edge.GetWL(0.0f) == 1.0f && !edge.IsTbTerminal()) {
-          stats->mate_depth =
-              std::min(stats->mate_depth,
-                       static_cast<int>(std::round(edge.GetM(0.0f))) / 2 + 1);
-        }
+      if (n > 0 && edge.IsTerminal() && edge.GetWL(0.0f) == 1.0f &&
+          !edge.IsTbTerminal()) {
+        stats->mate_depth =
+            std::min(stats->mate_depth,
+                     static_cast<int>(std::round(edge.GetM(0.0f))) / 2 + 1);
       }
 
       // If game is resignable, no need for moving quicker. This allows

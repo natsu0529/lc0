@@ -28,6 +28,7 @@
 #include "search/classic/stoppers/stoppers.h"
 
 #include <cmath>
+#include <numeric>
 
 namespace lczero {
 namespace classic {
@@ -161,7 +162,12 @@ KldGainStopper::KldGainStopper(float min_gain, int average_interval)
 
 bool KldGainStopper::ShouldStop(const IterationStats& stats, StoppersHints*) {
   Mutex::Lock lock(mutex_);
-  const auto new_child_nodes = stats.total_nodes - 1.0;
+  // On a reused tree, total_nodes includes visits to excluded root moves.
+  // Use the same visits for the sampling interval and the distribution.
+  const auto new_child_nodes =
+      stats.root_moves_filtered
+          ? std::accumulate(stats.edge_n.begin(), stats.edge_n.end(), 0.0)
+          : stats.total_nodes - 1.0;
   if (new_child_nodes < prev_child_nodes_ + average_interval_) return false;
 
   const auto new_visits = stats.edge_n;
