@@ -1092,9 +1092,14 @@ void Search::WatchdogThread() {
     // mode during thinking.
     // Minimum wait time is there to prevent busy wait and other threads
     // starvation.
+    // Ponder and infinite searches can reach a limit before we may send
+    // bestmove. Keep waiting until Stop() allows a reply or Abort() cancels it.
     watchdog_cv_.wait_for(
         lock.get_raw(), std::chrono::milliseconds(remaining_time),
-        [this]() { return stop_.load(std::memory_order_acquire); });
+        [this]() REQUIRES(counters_mutex_) {
+          return bestmove_is_sent_ ||
+                 (ok_to_respond_bestmove_ && !IsSearchActive());
+        });
   }
   LOGFILE << "End a watchdog thread.";
 }
