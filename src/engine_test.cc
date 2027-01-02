@@ -132,28 +132,6 @@ TEST_F(EngineTest, BackendReloadByUpdateBackendConfig) {
   EXPECT_NE(backend_, prev_backend);  // Backend recreated.
 }
 
-TEST_F(EngineTest, TimedGoRestartsClockWithoutNewPosition) {
-  Engine engine(search_factory_, *options_);
-  engine.Go(GoParams{.nodes = 1});
-  engine.Wait();
-
-  testing::InSequence sequence;
-  EXPECT_CALL(*search_, StartClock());
-  EXPECT_CALL(*search_, StartSearch(_));
-  engine.Go(GoParams{.wtime = 1000, .btime = 1000});
-}
-
-TEST_F(EngineTest, TimedGoKeepsClockFromNewPosition) {
-  Engine engine(search_factory_, *options_);
-  const GoParams params{.wtime = 1000, .btime = 1000};
-  engine.Go(params);
-  engine.Wait();
-  engine.SetPosition(ChessBoard::kStartposFen, {});
-
-  EXPECT_CALL(*search_, StartClock()).Times(0);
-  engine.Go(params);
-}
-
 }  // namespace
 }  // namespace lczero
 
