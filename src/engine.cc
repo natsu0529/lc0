@@ -221,6 +221,7 @@ void Engine::SetPosition(const std::string& fen,
   UpdateBackendConfig();
   EnsureSyzygyTablebasesLoaded();
   last_position_ = MakeGameState(fen, moves);
+  last_go_params_.reset();
 }
 
 void Engine::NewGame() {
@@ -231,7 +232,8 @@ void Engine::NewGame() {
 
 void Engine::Go(const GoParams& params) {
   EnsureSearchStopped();
-  if ((strict_uci_timing_ && isready_seen_) ||
+  // Only the first go after position can reuse the clock started there.
+  if (last_go_params_ || (strict_uci_timing_ && isready_seen_) ||
       !(params.wtime || params.btime)) {
     search_->StartClock();
   }
