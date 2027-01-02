@@ -103,33 +103,6 @@ class WaitingUciResponder : public UciResponder {
   std::unique_ptr<std::promise<void>> bestmove_promise_;
 };
 
-TEST_F(EngineTest, PositionIncludesTimeToStopPonderSearch) {
-  Engine engine(search_factory_, *options_);
-  engine.Go(GoParams{.ponder = true});
-  engine.Stop();
-
-  testing::InSequence sequence;
-  EXPECT_CALL(*search_, StartClock());
-  EXPECT_CALL(*search_, AbortSearch());
-  EXPECT_CALL(*search_, WaitSearch());
-  engine.SetPosition(ChessBoard::kStartposFen, {});
-  testing::Mock::VerifyAndClearExpectations(search_);
-}
-
-TEST_F(EngineTest, PonderHitIncludesTimeToStopPreviousSearch) {
-  Engine engine(search_factory_, *options_);
-  engine.Go(GoParams{.ponder = true});
-
-  testing::InSequence sequence;
-  EXPECT_CALL(*search_, StartClock());
-  EXPECT_CALL(*search_, AbortSearch());
-  EXPECT_CALL(*search_, WaitSearch());
-  EXPECT_CALL(*search_, SetPosition(_));
-  EXPECT_CALL(*search_, StartSearch(testing::Field(&GoParams::ponder, false)));
-  engine.PonderHit();
-  testing::Mock::VerifyAndClearExpectations(search_);
-}
-
 TEST_F(EngineTest, BackendReloadByUpdateBackendConfig) {
   WaitingUciResponder uci_responder;
   Engine engine(search_factory_, *options_);

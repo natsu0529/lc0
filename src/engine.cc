@@ -214,7 +214,6 @@ void Engine::InitializeSearchPosition(bool for_ponder) {
 
 void Engine::SetPosition(const std::string& fen,
                          const std::vector<std::string>& moves) {
-  // A previous search may still have batches in flight after bestmove.
   search_->StartClock();
   EnsureSearchStopped();
   strict_uci_timing_ = options_.Get<bool>(kStrictUciTiming);
@@ -250,7 +249,6 @@ void Engine::Stop() { search_->StopSearch(); }
 
 void Engine::PonderHit() {
   if (!last_go_params_ || !last_go_params_->ponder) return;
-  // Time spent winding down the ponder search is on our clock.
   search_->StartClock();
   EnsureSearchStopped();
   last_go_params_->ponder = false;
